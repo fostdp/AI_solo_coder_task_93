@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简易客户关系管理系统</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>客户管理系统</h1>
+            <div class="nav-tabs">
+                <button class="nav-tab active" data-tab="customers">客户列表</button>
+                <button class="nav-tab" data-tab="dashboard">统计看板</button>
+            </div>
+            <div class="stats-bar" id="statsBar">
+                <div class="stat-item">
+                    <span class="stat-number" id="totalCustomers">0</span>
+                    <span class="stat-label">总客户</span>
+                </div>
+                <div class="stat-item highlight">
+                    <span class="stat-number" id="todayFollow">0</span>
+                    <span class="stat-label">今日跟进</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number" id="weekFollow">0</span>
+                    <span class="stat-label">本周跟进</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="tab-content" id="customersTab">
+                <div class="search-filter-section">
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="搜索客户姓名或电话...">
+                        <button id="searchBtn">搜索</button>
+                    </div>
+                    <div class="filter-box">
+                        <select id="filterSelect">
+                            <option value="">全部客户</option>
+                            <option value="today">今日需跟进</option>
+                            <option value="week">本周需跟进</option>
+                            <option value="overdue">已逾期</option>
+                        </select>
+                    </div>
+                    <div class="filter-box">
+                        <select id="tagFilterSelect">
+                            <option value="">全部标签</option>
+                        </select>
+                    </div>
+                    <button class="notification-btn" id="notificationBtn" title="开启/关闭通知">🔔 通知</button>
+                    <button class="add-btn" id="addCustomerBtn">+ 添加客户</button>
+                </div>
+
+                <div class="customer-list" id="customerList">
+                    <div class="loading">加载中...</div>
+                </div>
+
+                <div class="pagination" id="pagination"></div>
+            </div>
+
+            <div class="tab-content" id="dashboardTab" style="display: none;">
+                <div class="dashboard-summary">
+                    <div class="dashboard-card">
+                        <div class="card-icon">👥</div>
+                        <div class="card-content">
+                            <span class="card-value" id="dashboardNewCustomers">0</span>
+                            <span class="card-label">本月新增客户</span>
+                        </div>
+                    </div>
+                    <div class="dashboard-card">
+                        <div class="card-icon">📝</div>
+                        <div class="card-content">
+                            <span class="card-value" id="dashboardFollowUps">0</span>
+                            <span class="card-label">本月跟进次数</span>
+                        </div>
+                    </div>
+                    <div class="dashboard-card">
+                        <div class="card-icon">💰</div>
+                        <div class="card-content">
+                            <span class="card-value" id="dashboardClosed">0</span>
+                            <span class="card-label">本月成交客户</span>
+                        </div>
+                    </div>
+                    <div class="dashboard-card highlight">
+                        <div class="card-icon">📈</div>
+                        <div class="card-content">
+                            <span class="card-value" id="dashboardConversion">0%</span>
+                            <span class="card-label">成交转化率</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <h3>本月每日趋势</h3>
+                        <canvas id="dailyChart"></canvas>
+                    </div>
+                    <div class="chart-row">
+                        <div class="chart-card small">
+                            <h3>险种分布</h3>
+                            <canvas id="insuranceChart"></canvas>
+                        </div>
+                        <div class="chart-card small">
+                            <h3>意向程度分布</h3>
+                            <canvas id="intentChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal" id="customerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">添加客户</h2>
+                <button class="close-btn" id="closeModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="customerForm">
+                    <input type="hidden" id="customerId">
+                    <div class="form-group">
+                        <label for="customerName">客户姓名 *</label>
+                        <input type="text" id="customerName" required placeholder="请输入客户姓名">
+                    </div>
+                    <div class="form-group">
+                        <label for="customerPhone">联系电话</label>
+                        <input type="tel" id="customerPhone" placeholder="请输入11位手机号">
+                    </div>
+                    <div class="form-group">
+                        <label>险种标签</label>
+                        <div class="tag-group" id="insuranceTags"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>意向程度</label>
+                        <div class="tag-group" id="intentTags"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>状态标签</label>
+                        <div class="tag-group" id="statusTags"></div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="cancel-btn" id="cancelBtn">取消</button>
+                        <button type="submit" class="submit-btn">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="detailModal">
+        <div class="modal-content wide">
+            <div class="modal-header">
+                <h2 id="detailTitle">客户详情</h2>
+                <button class="close-btn" id="closeDetailModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="customer-info" id="customerInfo"></div>
+                <div class="follow-ups-section">
+                    <div class="section-header">
+                        <h3>跟进记录</h3>
+                        <button class="add-follow-btn" id="addFollowBtn">+ 添加跟进</button>
+                    </div>
+                    <div class="follow-ups-list" id="followUpsList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="followUpModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="followUpModalTitle">添加跟进记录</h2>
+                <button class="close-btn" id="closeFollowUpModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="followUpForm">
+                    <input type="hidden" id="followUpId">
+                    <input type="hidden" id="followUpCustomerId">
+                    <div class="form-group">
+                        <label for="followDate">跟进日期 *</label>
+                        <input type="date" id="followDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="nextFollowDate">下次跟进日期</label>
+                        <input type="date" id="nextFollowDate">
+                    </div>
+                    <div class="form-group">
+                        <label for="nextFollowTime">下次跟进时间</label>
+                        <input type="time" id="nextFollowTime" value="09:00">
+                        <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">设置具体时间，到点会有浏览器通知提醒</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="followContent">跟进内容</label>
+                        <div class="voice-input-container">
+                            <textarea id="followContent" rows="4" placeholder="记录本次跟进的内容..."></textarea>
+                            <button type="button" class="voice-btn" id="voiceBtn" title="语音输入">
+                                <span class="mic-icon">🎤</span>
+                                <span class="voice-text">语音输入</span>
+                            </button>
+                        </div>
+                        <div id="voiceStatus" class="voice-status" style="display: none;">
+                            <span class="listening-indicator"></span>
+                            <span>正在听取...</span>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee;">
+                        <label style="display: flex; align-items: center; cursor: pointer;">
+                            <input type="checkbox" id="markAsClosed" style="width: auto; margin-right: 8px;">
+                            <span>标记此客户为已成交</span>
+                        </label>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="cancel-btn" id="cancelFollowUpBtn">取消</button>
+                        <button type="submit" class="submit-btn">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
